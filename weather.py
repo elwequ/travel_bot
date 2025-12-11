@@ -1,3 +1,8 @@
+"""
+Модуль получения погодных данных.
+Интеграция с WeatherAPI для получения текущей погоды.
+"""
+
 import requests
 import logging
 from config import WEATHER_API_KEY
@@ -5,8 +10,19 @@ from config import WEATHER_API_KEY
 logger = logging.getLogger(__name__)
 
 
-def get_current_weather(lat, lon):
-    """Получение текущую погоду через WeatherAPI"""
+def get_current_weather(lat: float, lon: float) -> str:
+    """Получение текущей погоды через WeatherAPI.
+
+    Args:
+        lat (float): Широта
+        lon (float): Долгота
+
+    Returns:
+        str: Отформатированная информация о погоде или сообщение об ошибке
+
+    Raises:
+        requests.exceptions.RequestException: При ошибках сетевого запроса
+    """
     if not WEATHER_API_KEY:
         return "❌ Погодный сервис не настроен"
 

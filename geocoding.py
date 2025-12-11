@@ -1,5 +1,11 @@
+"""
+Модуль геокодирования.
+Преобразование названий городов в координаты и обратно.
+"""
+
 import requests
 import logging
+from typing import Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -9,14 +15,25 @@ HEADERS = {
 }
 
 
-def geocode_city(city_name):
-    """Преобразование название города в координаты"""
+def geocode_city(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+    """Преобразование названия города в координаты.
+
+    Args:
+        city_name (str): Название города для поиска
+
+    Returns:
+        Tuple[Optional[str], Optional[str], Optional[str]]:
+            Кортеж (широта, долгота, адрес) или (None, None, None) при ошибке
+
+    Raises:
+        requests.exceptions.RequestException: При ошибках сетевого запроса
+    """
     url = "https://nominatim.openstreetmap.org/search"
     params = {
         'q': city_name,
         'format': 'json',
         'limit': 1,
-        'accept-language': 'ru'  # Добавляем русский язык
+        'accept-language': 'ru'
     }
 
     try:
@@ -24,7 +41,6 @@ def geocode_city(city_name):
         logger.info(f"Geocoding request: {response.url}")
         logger.info(f"Response status: {response.status_code}")
 
-        # Проверяем успешность запроса
         if response.status_code != 200:
             logger.error(f"HTTP error: {response.status_code}")
             return None, None, None
@@ -47,15 +63,26 @@ def geocode_city(city_name):
         return None, None, None
 
 
-def reverse_geocode(lat, lon):
-    """Преобразование координат в адрес"""
+def reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
+    """Преобразование координат в адрес.
+
+    Args:
+        lat (float): Широта
+        lon (float): Долгота
+
+    Returns:
+        Tuple[str, str]: Кортеж (город, адрес)
+
+    Raises:
+        requests.exceptions.RequestException: При ошибках сетевого запроса
+    """
     url = "https://nominatim.openstreetmap.org/reverse"
     params = {
         'lat': lat,
         'lon': lon,
         'format': 'json',
-        'accept-language': 'ru',  # Русский язык
-        'zoom': 18  # Более детальный адрес
+        'accept-language': 'ru',
+        'zoom': 18
     }
 
     try:
@@ -73,7 +100,6 @@ def reverse_geocode(lat, lon):
         if 'address' in data:
             address = data.get('display_name', 'Неизвестный адрес')
 
-            # Пробуем получить город разными способами
             address_data = data.get('address', {})
             city = (address_data.get('city') or
                     address_data.get('town') or
@@ -92,12 +118,27 @@ def reverse_geocode(lat, lon):
         return "Неизвестный город", "Неизвестный адрес"
 
 
-# Добавляем задержку между запросами чтобы не превышать лимиты
-def safe_geocode(city_name):
-    """Геокодирование"""
+def safe_geocode(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+    """Геокодирование
+
+    Args:
+        city_name (str): Название города для поиска
+
+    Returns:
+        Tuple[Optional[str], Optional[str], Optional[str]]:
+            Кортеж (широта, долгота, адрес) или (None, None, None) при ошибке
+    """
     return geocode_city(city_name)
 
 
-def safe_reverse_geocode(lat, lon):
-    """Обратное геокодирование"""
+def safe_reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
+    """Обратное геокодирование
+
+    Args:
+        lat (float): Широта
+        lon (float): Долгота
+
+    Returns:
+        Tuple[str, str]: Кортеж (город, адрес)
+    """
     return reverse_geocode(lat, lon)

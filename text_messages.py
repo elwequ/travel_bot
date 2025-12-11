@@ -1,9 +1,18 @@
+"""
+Модуль для хранения всех текстовых сообщений бота
+"""
+
+
 class TextMessages:
-    """Класс для хранения текстовых сообщений бота."""
+    """Класс для хранения текстовых сообщений бота"""
 
     @staticmethod
-    def get_welcome():
-        """Текст приветствия для команды /start"""
+    def get_welcome() -> str:
+        """Получение текста приветствия
+
+        Returns:
+            str: Текст приветствия для команды /start
+        """
         return """
 👋 Привет, путешественник!
 
@@ -23,8 +32,12 @@ class TextMessages:
         """
 
     @staticmethod
-    def get_help():
-        """Текст помощи для команды /help"""
+    def get_help() -> str:
+        """Получение текста помощи
+
+        Returns:
+            str: Текст помощи для команды /help
+        """
         return """
 📋 *Доступные команды:*
 
@@ -39,23 +52,55 @@ class TextMessages:
         """
 
     @staticmethod
-    def get_searching_city(city_name):
-        """Текст поиска города"""
+    def get_searching_city(city_name: str) -> str:
+        """Получение текста поиска города
+
+        Args:
+            city_name (str): Название искомого города
+
+        Returns:
+            str: Текст о поиске информации о городе
+        """
         return f"🔍 Ищу информацию о городе: {city_name}..."
 
     @staticmethod
-    def get_location_received():
-        """Текст получения геолокации"""
+    def get_location_received() -> str:
+        """Получение текста о получении геолокации
+
+        Returns:
+            str: Текст подтверждения получения координат
+        """
         return "📍 Получил ваши координаты..."
 
     @staticmethod
-    def get_city_not_found():
-        """Текст когда город не найден"""
+    def get_city_not_found() -> str:
+        """Получение текста о ненайденном городе
+
+        Returns:
+            str: Текст ошибки поиска города
+        """
         return "❌ Не удалось найти город. Попробуйте уточнить название."
 
     @staticmethod
-    def get_weather_response(city_name, address, lat, lon, weather_info):
-        """Форматированный ответ с информацией о городе и погодой"""
+    def get_weather_response(
+        city_name: str,
+        address: str,
+        lat: str,
+        lon: str,
+        weather_info: str
+    ) -> str:
+        """Форматирование ответа с информацией о городе и погоде
+
+        Args:
+            city_name (str): Название города
+            address (str): Полный адрес
+            lat (str): Широта
+            lon (str): Долгота
+            weather_info (str): Информация о погоде
+
+        Returns:
+            str: Отформатированный текст ответа
+        """
         return f"""
 📍 *{city_name}*
 
@@ -68,8 +113,25 @@ class TextMessages:
         """
 
     @staticmethod
-    def get_location_response(city, address, lat, lon, weather_info):
-        """Форматированный ответ для геолокации"""
+    def get_location_response(
+        city: str,
+        address: str,
+        lat: float,
+        lon: float,
+        weather_info: str
+    ) -> str:
+        """Форматирование ответа для геолокации
+
+        Args:
+            city (str): Название города
+            address (str): Полный адрес
+            lat (float): Широта
+            lon (float): Долгота
+            weather_info (str): Информация о погоде
+
+        Returns:
+            str: Отформатированный текст ответа для геолокации
+        """
         return f"""
 📍 *Ваше местоположение*
 
@@ -83,6 +145,10 @@ class TextMessages:
         """
 
     @staticmethod
-    def get_feature_coming_soon():
-        """Текст о будущих функциях"""
+    def get_feature_coming_soon() -> str:
+        """Получение текста о будущих функциях
+
+        Returns:
+            str: Текст о планируемых функциях
+        """
         return "*Курсы валют и достопримечательности появятся здесь в следующих обновлениях!*"

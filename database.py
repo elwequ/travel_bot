@@ -1,32 +1,48 @@
+"""
+Модуль работы с базой данных.
+Управление SQLite базой данных для хранения пользователей и их данных.
+"""
+
 import sqlite3
 import logging
+from typing import Optional, Dict, List, Any
 
 logger = logging.getLogger(__name__)
 
 
 class DatabaseHandler:
-    """Класс для работы с базой данных бота"""
+    """Класс для работы с базой данных бота."""
 
-    def __init__(self, db_path='travel_bot.db'):
+    def __init__(self, db_path: str = 'travel_bot.db') -> None:
         """
-        Инициализация обработчика базы данных
+        Инициализация обработчика базы данных.
 
         Args:
             db_path (str): Путь к файлу базы данных
+
+        Raises:
+            sqlite3.Error: При ошибках подключения к БД
         """
         self.db_path = db_path
         self.init_db()
 
-    def _get_connection(self):
-        """Получение соединения с базой данных"""
+    def _get_connection(self) -> sqlite3.Connection:
+        """Получение соединения с базой данных.
+
+        Returns:
+            sqlite3.Connection: Соединение с базой данных
+        """
         return sqlite3.connect(self.db_path)
 
-    def init_db(self):
-        """Инициализация структуры базы данных"""
+    def init_db(self) -> None:
+        """Инициализация структуры базы данных.
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
+        """
         conn = self._get_connection()
         cursor = conn.cursor()
 
-        # Таблица пользователей
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS users (
                 user_id INTEGER PRIMARY KEY,
@@ -37,7 +53,6 @@ class DatabaseHandler:
             )
         ''')
 
-        # Таблица для посещенных стран
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS visited_countries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,27 +68,29 @@ class DatabaseHandler:
         conn.close()
         logger.info("База данных инициализирована")
 
-    def add_user(self, user_id, username, first_name, last_name):
+    def add_user(self, user_id: int, username: Optional[str], 
+                 first_name: Optional[str], last_name: Optional[str]) -> bool:
         """
-        Добавление пользователя в БД, только если его еще нет
+        Добавление пользователя в БД.
 
         Args:
             user_id (int): Telegram ID пользователя
-            username (str): Имя пользователя Telegram
-            first_name (str): Имя пользователя
-            last_name (str): Фамилия пользователя
+            username (Optional[str]): Имя пользователя Telegram
+            first_name (Optional[str]): Имя пользователя
+            last_name (Optional[str]): Фамилия пользователя
 
         Returns:
             bool: True если пользователь добавлен, False если уже существует
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
         """
         conn = self._get_connection()
         cursor = conn.cursor()
 
         try:
-            # Проверяем, есть ли уже такой пользователь
             cursor.execute('SELECT user_id FROM users WHERE user_id = ?', (user_id,))
             if cursor.fetchone() is None:
-                # Пользователя нет - добавляем
                 cursor.execute('''
                     INSERT INTO users (user_id, username, first_name, last_name)
                     VALUES (?, ?, ?, ?)
@@ -87,15 +104,18 @@ class DatabaseHandler:
         finally:
             conn.close()
 
-    def get_user(self, user_id):
+    def get_user(self, user_id: int) -> Optional[Dict[str, Any]]:
         """
-        Получение информации о пользователе
+        Получение информации о пользователе.
 
         Args:
             user_id (int): Telegram ID пользователя
 
         Returns:
-            dict: Информация о пользователе или None если не найден
+            Optional[Dict[str, Any]]: Информация о пользователе или None если не найден
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
         """
         conn = self._get_connection()
         cursor = conn.cursor()
@@ -119,9 +139,10 @@ class DatabaseHandler:
         finally:
             conn.close()
 
-    def add_visited_country(self, user_id, country_code, country_name):
+    def add_visited_country(self, user_id: int, country_code: str, 
+                           country_name: str) -> bool:
         """
-        Добавление посещенной страны для пользователя
+        Добавление посещенной страны для пользователя.
 
         Args:
             user_id (int): Telegram ID пользователя
@@ -130,6 +151,9 @@ class DatabaseHandler:
 
         Returns:
             bool: True если страна добавлена
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
         """
         conn = self._get_connection()
         cursor = conn.cursor()
@@ -145,15 +169,18 @@ class DatabaseHandler:
         finally:
             conn.close()
 
-    def get_visited_countries(self, user_id):
+    def get_visited_countries(self, user_id: int) -> List[Dict[str, Any]]:
         """
-        Получение списка посещенных стран пользователя
+        Получение списка посещенных стран пользователя.
 
         Args:
             user_id (int): Telegram ID пользователя
 
         Returns:
-            list: Список стран пользователя
+            List[Dict[str, Any]]: Список стран пользователя
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
         """
         conn = self._get_connection()
         cursor = conn.cursor()
@@ -183,12 +210,29 @@ class DatabaseHandler:
 db_handler = DatabaseHandler()
 
 
-# Функции для обратной совместимости со старым кодом
-def init_db():
-    """Функция для обратной совместимости"""
-    return db_handler.init_db()
+def init_db() -> None:
+    """Инициализация базы данных (функция для обратной совместимости).
+
+    Raises:
+        sqlite3.Error: При ошибках выполнения SQL-запросов
+    """
+    db_handler.init_db()
 
 
-def add_user(user_id, username, first_name, last_name):
-    """Функция для обратной совместимости"""
+def add_user(user_id: int, username: Optional[str], 
+            first_name: Optional[str], last_name: Optional[str]) -> bool:
+    """Добавление пользователя в БД (функция для обратной совместимости).
+
+    Args:
+        user_id (int): Telegram ID пользователя
+        username (Optional[str]): Имя пользователя Telegram
+        first_name (Optional[str]): Имя пользователя
+        last_name (Optional[str]): Фамилия пользователя
+
+    Returns:
+        bool: True если пользователь добавлен, False если уже существует
+
+    Raises:
+        sqlite3.Error: При ошибках выполнения SQL-запросов
+    """
     return db_handler.add_user(user_id, username, first_name, last_name)

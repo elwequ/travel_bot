@@ -1,3 +1,8 @@
+"""
+Модуль конфигурации бота.
+Загружает переменные окружения из файла .env.
+"""
+
 import os
 from dotenv import load_dotenv
 
