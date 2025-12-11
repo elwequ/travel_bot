@@ -5,6 +5,7 @@ from config import BOT_TOKEN
 from database import init_db, add_user
 from geocoding import safe_geocode, safe_reverse_geocode
 from weather import get_current_weather
+from text_messages import TextMessages
 
 # Настройка логирования
 logging.basicConfig(
@@ -19,40 +20,13 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Добавляем пользователя в БД
     add_user(user.id, user.username, user.first_name, user.last_name)
 
-    welcome_text = """
-👋 Привет, путешественник!
-
-Я помогу тебе с полезной информацией о любом городе:
-
-📍 *Отправь мне свою геолокацию*
-   или
-🏙️ *Напиши название города*
-
-И я пришлю:
-• 🌤️ Погоду
-• 💰 Курсы валют  
-• 🏛️ Достопримечательности
-• 🗺️ И многое другое!
-
-Начнем наше путешествие!
-    """
+    welcome_text = TextMessages.get_welcome()
     await update.message.reply_text(welcome_text, parse_mode='Markdown')
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Описание логики команды /help"""
-    help_text = """
-📋 *Доступные команды:*
-
-/start - Начать работу
-/help - Помощь по командам
-
-📍 *Просто отправь:*
-- Геолокацию (скрепка → Местоположение)
-- Или название города текстом
-
-*Пример:* "Париж", "Лондон", "Токио"
-    """
+    help_text = TextMessages.get_help()
     await update.message.reply_text(help_text, parse_mode='Markdown')
 
 
@@ -62,7 +36,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
        пользователя бота"""
     city_name = update.message.text
 
-    await update.message.reply_text(f"🔍 Ищу информацию о городе: {city_name}...")
+    await update.message.reply_text(
+        TextMessages.get_searching_city(city_name)
+    )
 
     # Геокодирование города
     lat, lon, address = safe_geocode(city_name)
@@ -71,19 +47,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Получаем погоду
         weather_info = get_current_weather(lat, lon)
 
-        response_text = f"""
-📍 *{city_name}*
-
-🗺️ Адрес: {address}
-📡 Координаты: {lat}, {lon}
-
-{weather_info}
-
-*Курсы валют и достопримечательности появятся здесь в следующих обновлениях!*
-        """
+        response_text = TextMessages.get_weather_response(
+            city_name, address, lat, lon, weather_info
+        )
         await update.message.reply_text(response_text, parse_mode='Markdown')
     else:
-        await update.message.reply_text("❌ Не удалось найти город. Попробуйте уточнить название.")
+        await update.message.reply_text(
+            TextMessages.get_city_not_found()
+        )
 
 
 async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -92,7 +63,9 @@ async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lat = location.latitude
     lon = location.longitude
 
-    await update.message.reply_text(f"📍 Получил ваши координаты...")
+    await update.message.reply_text(
+        TextMessages.get_location_received()
+    )
 
     # Обратное геокодирование
     city, address = safe_reverse_geocode(lat, lon)
@@ -100,17 +73,9 @@ async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Получаем погоду
     weather_info = get_current_weather(lat, lon)
 
-    response_text = f"""
-📍 *Ваше местоположение*
-
-🏙️ Город: {city}
-🗺️ Адрес: {address}
-📡 Координаты: {lat:.4f}, {lon:.4f}
-
-{weather_info}
-
-*Курсы валют и достопримечательности появятся здесь в следующих обновлениях!*
-    """
+    response_text = TextMessages.get_location_response(
+        city, address, lat, lon, weather_info
+    )
     await update.message.reply_text(response_text, parse_mode='Markdown')
 
 
