@@ -2,7 +2,7 @@ import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from config import BOT_TOKEN
-from database import init_db, add_user
+from database import db_handler
 from geocoding import safe_geocode, safe_reverse_geocode
 from weather import get_current_weather
 from text_messages import TextMessages
@@ -18,7 +18,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Описание логики команды /start"""
     user = update.effective_user
     # Добавляем пользователя в БД
-    add_user(user.id, user.username, user.first_name, user.last_name)
+    db_handler.add_user(user.id, user.username, user.first_name, user.last_name)
 
     welcome_text = TextMessages.get_welcome()
     await update.message.reply_text(welcome_text, parse_mode='Markdown')
@@ -84,7 +84,8 @@ def main():
     # Создаем приложение
     application = Application.builder().token(BOT_TOKEN).build()
 
-    init_db()
+    # Инициализация БД уже выполнена в конструкторе DatabaseHandler
+    # БД готова к работе через db_handler
 
     # Добавляем обработчики
     application.add_handler(CommandHandler("start", start))
