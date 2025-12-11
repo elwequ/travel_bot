@@ -60,11 +60,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Описание логики ответа на текстовые сообщения (не команды)
        пользователя бота"""
-    user = update.effective_user
     city_name = update.message.text
-
-    # Сохраняем пользователя в БД
-    add_user(user.id, user.username, user.first_name, user.last_name)
 
     await update.message.reply_text(f"🔍 Ищу информацию о городе: {city_name}...")
 
@@ -92,13 +88,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Описание процесса обработки и работы с данными типа 'геолокация'"""
-    user = update.effective_user
     location = update.message.location
     lat = location.latitude
     lon = location.longitude
-
-    # Сохраняем пользователя в БД
-    add_user(user.id, user.username, user.first_name, user.last_name)
 
     await update.message.reply_text(f"📍 Получил ваши координаты...")
 

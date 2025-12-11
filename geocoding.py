@@ -1,10 +1,9 @@
 import requests
 import logging
-import time
 
 logger = logging.getLogger(__name__)
 
-# Добавляем User-Agent как требует Nominatim
+# Добавляем User-Agent
 HEADERS = {
     'User-Agent': 'TravelBot/1.0 (https://t.me/your_bot; your@email.com)'
 }
@@ -95,12 +94,10 @@ def reverse_geocode(lat, lon):
 
 # Добавляем задержку между запросами чтобы не превышать лимиты
 def safe_geocode(city_name):
-    """Безопасное геокодирование с задержкой"""
-    time.sleep(1)  # Задержка 1 секунда между запросами
+    """Геокодирование"""
     return geocode_city(city_name)
 
 
 def safe_reverse_geocode(lat, lon):
-    """Безопасное обратное геокодирование с задержкой"""
-    time.sleep(1)  # Задержка 1 секунда между запросами
+    """Обратное геокодирование"""
     return reverse_geocode(lat, lon)

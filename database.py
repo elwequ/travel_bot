@@ -38,14 +38,18 @@ def init_db():
 
 
 def add_user(user_id, username, first_name, last_name):
-    """Добавление пользователя в БД"""
+    """Добавление пользователя в БД, только если его еще нет"""
     conn = sqlite3.connect('travel_bot.db')
     cursor = conn.cursor()
 
-    cursor.execute('''
-        INSERT OR IGNORE INTO users (user_id, username, first_name, last_name)
-        VALUES (?, ?, ?, ?)
-    ''', (user_id, username, first_name, last_name))
+    # Проверяем, есть ли уже такой пользователь
+    cursor.execute('SELECT user_id FROM users WHERE user_id = ?', (user_id,))
+    if cursor.fetchone() is None:
+        # Пользователя нет - добавляем
+        cursor.execute('''
+            INSERT INTO users (user_id, username, first_name, last_name)
+            VALUES (?, ?, ?, ?)
+        ''', (user_id, username, first_name, last_name))
+        conn.commit()
 
-    conn.commit()
     conn.close()
