@@ -5,7 +5,7 @@
 
 import requests
 import logging
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Dict, Any
 
 logger = logging.getLogger(__name__)
 
@@ -15,15 +15,15 @@ HEADERS = {
 }
 
 
-def geocode_city(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+def geocode_city(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
     """Преобразование названия города в координаты.
 
     Args:
         city_name (str): Название города для поиска
 
     Returns:
-        Tuple[Optional[str], Optional[str], Optional[str]]:
-            Кортеж (широта, долгота, адрес) или (None, None, None) при ошибке
+        Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
+            Кортеж (широта, долгота, адрес, код страны) или (None, None, None, None) при ошибке
 
     Raises:
         requests.exceptions.RequestException: При ошибках сетевого запроса
@@ -43,7 +43,7 @@ def geocode_city(city_name: str) -> Tuple[Optional[str], Optional[str], Optional
 
         if response.status_code != 200:
             logger.error(f"HTTP error: {response.status_code}")
-            return None, None, None
+            return None, None, None, None
 
         data = response.json()
         logger.info(f"Geocoding response: {data}")
@@ -52,18 +52,22 @@ def geocode_city(city_name: str) -> Tuple[Optional[str], Optional[str], Optional
             lat = data[0]['lat']
             lon = data[0]['lon']
             address = data[0]['display_name']
-            return lat, lon, address
+
+            # Извлекаем код страны
+            country_code = data[0].get('address', {}).get('country_code', '').upper()
+
+            return lat, lon, address, country_code
         else:
             logger.warning(f"City not found: {city_name}")
-            return None, None, None
+            return None, None, None, None
 
     except Exception as e:
         logger.error(f"Geocoding error: {e}")
         logger.error(f"Response text: {getattr(response, 'text', 'No response')}")
-        return None, None, None
+        return None, None, None, None
 
 
-def reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
+def reverse_geocode(lat: float, lon: float) -> Tuple[str, str, Optional[str]]:
     """Преобразование координат в адрес.
 
     Args:
@@ -71,7 +75,7 @@ def reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
         lon (float): Долгота
 
     Returns:
-        Tuple[str, str]: Кортеж (город, адрес)
+        Tuple[str, str, Optional[str]]: Кортеж (город, адрес, код страны)
 
     Raises:
         requests.exceptions.RequestException: При ошибках сетевого запроса
@@ -92,7 +96,7 @@ def reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
 
         if response.status_code != 200:
             logger.error(f"HTTP error: {response.status_code}")
-            return "Неизвестный город", "Неизвестный адрес"
+            return "Неизвестный город", "Неизвестный адрес", None
 
         data = response.json()
         logger.info(f"Reverse geocoding response: {data}")
@@ -107,38 +111,41 @@ def reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
                     address_data.get('municipality') or
                     "Неизвестный город")
 
-            return city, address
+            # Извлекаем код страны
+            country_code = address_data.get('country_code', '').upper()
+
+            return city, address, country_code
         else:
             logger.warning(f"Reverse geocoding failed for coordinates: {lat}, {lon}")
-            return "Неизвестный город", "Неизвестный адрес"
+            return "Неизвестный город", "Неизвестный адрес", None
 
     except Exception as e:
         logger.error(f"Reverse geocoding error: {e}")
         logger.error(f"Response text: {getattr(response, 'text', 'No response')}")
-        return "Неизвестный город", "Неизвестный адрес"
+        return "Неизвестный город", "Неизвестный адрес", None
 
 
-def safe_geocode(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
-    """Геокодирование
+def safe_geocode(city_name: str) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
+    """Геокодирование.
 
     Args:
         city_name (str): Название города для поиска
 
     Returns:
-        Tuple[Optional[str], Optional[str], Optional[str]]:
-            Кортеж (широта, долгота, адрес) или (None, None, None) при ошибке
+        Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
+            Кортеж (широта, долгота, адрес, код страны) или (None, None, None, None) при ошибке
     """
     return geocode_city(city_name)
 
 
-def safe_reverse_geocode(lat: float, lon: float) -> Tuple[str, str]:
-    """Обратное геокодирование
+def safe_reverse_geocode(lat: float, lon: float) -> Tuple[str, str, Optional[str]]:
+    """Обратное геокодирование.
 
     Args:
         lat (float): Широта
         lon (float): Долгота
 
     Returns:
-        Tuple[str, str]: Кортеж (город, адрес)
+        Tuple[str, str, Optional[str]]: Кортеж (город, адрес, код страны)
     """
     return reverse_geocode(lat, lon)

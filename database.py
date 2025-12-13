@@ -25,6 +25,7 @@ class DatabaseHandler:
         """
         self.db_path = db_path
         self.init_db()
+        self._migrate_db()
 
     def _get_connection(self) -> sqlite3.Connection:
         """Получение соединения с базой данных.
@@ -68,10 +69,33 @@ class DatabaseHandler:
         conn.close()
         logger.info("База данных инициализирована")
 
-    def add_user(self, user_id: int, username: Optional[str], 
+    def _migrate_db(self) -> None:
+        """Миграция базы данных - добавление недостающих столбцов.
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        try:
+            # Проверяем существование столбца country_code в таблице users
+            cursor.execute("PRAGMA table_info(users)")
+            columns = [column[1] for column in cursor.fetchall()]
+
+            if 'country_code' not in columns:
+                cursor.execute('ALTER TABLE users ADD COLUMN country_code TEXT')
+                logger.info("Добавлен столбец country_code в таблицу users")
+                conn.commit()
+        except Exception as e:
+            logger.error(f"Ошибка миграции базы данных: {e}")
+        finally:
+            conn.close()
+
+    def add_user(self, user_id: int, username: Optional[str],
                  first_name: Optional[str], last_name: Optional[str]) -> bool:
         """
-        Добавление пользователя в БД.
+        Добавление пользователя в БД, только если его еще нет.
 
         Args:
             user_id (int): Telegram ID пользователя
@@ -104,6 +128,80 @@ class DatabaseHandler:
         finally:
             conn.close()
 
+    def update_user_country(self, user_id: int, country_code: Optional[str]) -> bool:
+        """
+        Обновление кода страны пользователя. Создает запись пользователя, если он не существует.
+
+        Args:
+            user_id (int): Telegram ID пользователя
+            country_code (Optional[str]): Код страны (например, 'RU', 'US')
+
+        Returns:
+            bool: True если обновление успешно
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        try:
+            # Попытка обновить страну существующего пользователя
+            cursor.execute('''
+                UPDATE users 
+                SET country_code = ?
+                WHERE user_id = ?
+            ''', (country_code, user_id))
+
+            # Если пользователь не был обновлен (его не существовало), создаем новую запись
+            if cursor.rowcount == 0:
+                logger.warning(f"Пользователь {user_id} не найден. Создание новой записи.")
+                # Здесь мы не знаем username, first_name, last_name, поэтому оставляем их NULL
+                cursor.execute('''
+                    INSERT OR IGNORE INTO users (user_id, country_code)
+                    VALUES (?, ?)
+                ''', (user_id, country_code))
+
+            conn.commit()
+            logger.info(f"Страна пользователя {user_id} установлена/обновлена: {country_code}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Ошибка при обновлении страны пользователя {user_id}: {e}")
+            conn.rollback()
+            return False
+        finally:
+            conn.close()
+
+    def get_user_country(self, user_id: int) -> Optional[str]:
+        """
+        Получение кода страны пользователя.
+
+        Args:
+            user_id (int): Telegram ID пользователя
+
+        Returns:
+            Optional[str]: Код страны или None если не установлен
+
+        Raises:
+            sqlite3.Error: При ошибках выполнения SQL-запросов
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        try:
+            cursor.execute('SELECT country_code FROM users WHERE user_id = ?', (user_id,))
+            result = cursor.fetchone()
+            return result[0] if result and result[0] else None
+        except sqlite3.OperationalError as e:
+            # Если столбца нет - возвращаем None
+            if "no such column" in str(e):
+                logger.warning(f"Столбец country_code не найден: {e}")
+                return None
+            raise
+        finally:
+            conn.close()
+
     def get_user(self, user_id: int) -> Optional[Dict[str, Any]]:
         """
         Получение информации о пользователе.
@@ -122,7 +220,7 @@ class DatabaseHandler:
 
         try:
             cursor.execute('''
-                SELECT user_id, username, first_name, last_name, created_at 
+                SELECT user_id, username, first_name, last_name, country_code, created_at 
                 FROM users WHERE user_id = ?
             ''', (user_id,))
             user_data = cursor.fetchone()
@@ -133,13 +231,14 @@ class DatabaseHandler:
                     'username': user_data[1],
                     'first_name': user_data[2],
                     'last_name': user_data[3],
-                    'created_at': user_data[4]
+                    'country_code': user_data[4],
+                    'created_at': user_data[5]
                 }
             return None
         finally:
             conn.close()
 
-    def add_visited_country(self, user_id: int, country_code: str, 
+    def add_visited_country(self, user_id: int, country_code: str,
                            country_name: str) -> bool:
         """
         Добавление посещенной страны для пользователя.
@@ -219,8 +318,8 @@ def init_db() -> None:
     db_handler.init_db()
 
 
-def add_user(user_id: int, username: Optional[str], 
-            first_name: Optional[str], last_name: Optional[str]) -> bool:
+def add_user(user_id: int, username: Optional[str],
+             first_name: Optional[str], last_name: Optional[str]) -> bool:
     """Добавление пользователя в БД (функция для обратной совместимости).
 
     Args:
