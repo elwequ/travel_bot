@@ -4,10 +4,16 @@
 """
 
 from typing import Dict
+from telegram.helpers import escape_markdown as telegram_escape_markdown
 
 
 class TextMessages:
     """Класс для хранения текстовых сообщений бота."""
+
+    @staticmethod
+    def escape_markdown(text: str) -> str:
+        """Экранирование специальных символов Markdown."""
+        return telegram_escape_markdown(text, version=1)
 
     @staticmethod
     def get_welcome() -> str:
@@ -206,11 +212,16 @@ class TextMessages:
         Returns:
             str: Форматированная информация о валюте
         """
+        # Экранируем данные
+        country_code_escaped = TextMessages.escape_markdown(country_code)
+        currency_code_escaped = TextMessages.escape_markdown(currency_code)
+        currency_name_escaped = TextMessages.escape_markdown(currency_name)
+
         return f"""
 🏛️ *Местная валюта*
 
-🌍 Страна: {country_code}
-💰 Валюта: {currency_code} ({currency_name})
+🌍 Страна: {country_code_escaped}
+💰 Валюта: {currency_code_escaped} ({currency_name_escaped})
 
 Для конвертации в другую валюту используйте:
 /currency <код_валюты>
@@ -245,6 +256,12 @@ class TextMessages:
         from_symbol = from_info.get('symbol', '') if from_info else ''
         to_symbol = to_info.get('symbol', '') if to_info else ''
 
+        # Экранируем данные
+        from_currency_escaped = TextMessages.escape_markdown(from_currency)
+        to_currency_escaped = TextMessages.escape_markdown(to_currency)
+        from_name_escaped = TextMessages.escape_markdown(from_name)
+        to_name_escaped = TextMessages.escape_markdown(to_name)
+
         # Форматирование чисел
         amount_str = f"{amount:,.2f}".replace(',', ' ').replace('.', ',')
         converted_str = f"{converted_amount:,.2f}".replace(',', ' ').replace('.', ',')
@@ -252,11 +269,11 @@ class TextMessages:
         return f"""
 💱 *Конвертация валют*
 
-{from_symbol}{amount_str} {from_currency} ({from_name})
+{from_symbol}{amount_str} {from_currency_escaped} ({from_name_escaped})
 ⬇️
-{to_symbol}{converted_str} {to_currency} ({to_name})
+{to_symbol}{converted_str} {to_currency_escaped} ({to_name_escaped})
 
-*Курс:* 1 {from_currency} = {converted_amount/amount:.4f} {to_currency}
+*Курс:* 1 {from_currency_escaped} = {converted_amount/amount:.4f} {to_currency_escaped}
         """
 
     @staticmethod
@@ -278,7 +295,8 @@ class TextMessages:
         Returns:
             str: Текст ошибки
         """
-        return f"❌ Неизвестная валюта: {currency_code}. Используйте 3-буквенный код (например: USD, EUR, RUB)."
+        currency_code_escaped = TextMessages.escape_markdown(currency_code)
+        return f"❌ Неизвестная валюта: {currency_code_escaped}. Используйте 3-буквенный код (например: USD, EUR, RUB)."
 
     @staticmethod
     def get_currency_help() -> str:
