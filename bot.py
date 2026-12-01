@@ -79,21 +79,18 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         telegram.error.TelegramError: При ошибках отправки сообщения
     """
     city_name = cast(Message, update.message).text
-    logger.info(f"Получено название города: {city_name}")
 
     await update.message.reply_text(
         TextMessages.get_searching_city(city_name)
     )
 
     lat, lon, address, country_code = safe_geocode(city_name)
-    logger.info(f"Геокодирование: город={city_name}, широта={lat}, долгота={lon}, страна={country_code}")
 
     if lat and lon:
         # Сохраняем страну пользователя СРАЗУ после получения
         if country_code and update.effective_user:
             logger.info(f"Сохранение страны {country_code} для пользователя {update.effective_user.id}")
-            success = db_handler.update_user_country(update.effective_user.id, country_code)
-            logger.info(f"Результат сохранения страны: {success}")
+            db_handler.update_user_country(update.effective_user.id, country_code)
 
         weather_info = get_current_weather(float(lat), float(lon))
 
@@ -120,20 +117,17 @@ async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     location = cast(Message, update.message).location
     lat = location.latitude
     lon = location.longitude
-    logger.info(f"Получена геолокация: широта={lat}, долгота={lon}")
 
     await update.message.reply_text(
         TextMessages.get_location_received()
     )
 
     city, address, country_code = safe_reverse_geocode(lat, lon)
-    logger.info(f"Обратное геокодирование: город={city}, страна={country_code}")
 
     # Сохраняем страну пользователя СРАЗУ после получения
     if country_code and update.effective_user:
         logger.info(f"Сохранение страны {country_code} для пользователя {update.effective_user.id}")
-        success = db_handler.update_user_country(update.effective_user.id, country_code)
-        logger.info(f"Результат сохранения страны: {success}")
+        db_handler.update_user_country(update.effective_user.id, country_code)
 
     weather_info = get_current_weather(lat, lon)
 
@@ -157,19 +151,15 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     if not user:
         return
 
-    logger.info(f"Пользователь {user.id} вызвал команду /currency с аргументами: {context.args}")
-
     try:
         # Сначала убедимся, что пользователь есть в базе
         user_info = db_handler.get_user(user.id)
         if not user_info:
             # Добавляем пользователя, если его нет
-            logger.info(f"Пользователь {user.id} не найден, добавляем в базу")
             db_handler.add_user(user.id, user.username, user.first_name, user.last_name)
 
         # Получаем код страны пользователя
         country_code = db_handler.get_user_country(user.id)
-        logger.info(f"Для пользователя {user.id} получена страна из БД: {country_code}")
 
     except Exception as e:
         logger.error(f"Database error in currency_command: {e}")
@@ -181,7 +171,6 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
     # Если страна неизвестна
     if not country_code:
-        logger.warning(f"Страна не найдена для пользователя {user.id}")
         await update.message.reply_text(
             TextMessages.get_currency_no_country(),
             parse_mode='Markdown'
@@ -194,29 +183,19 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     # Если нет аргументов - показываем информацию о местной валюте
     if not args:
         try:
-            logger.info(f"Получение валюты для страны {country_code}")
             currency_code, currency_name = get_country_currency(country_code)
-            logger.info(f"Получена валюта: код={currency_code}, название={currency_name}")
 
             if not currency_code or not currency_name:
-                logger.warning(f"Не удалось определить валюту для страны {country_code}")
                 await update.message.reply_text(
                     "❌ Не удалось определить валюту для вашей страны.",
                     parse_mode='Markdown'
                 )
                 return
 
-            response_text = ""
-            try:
-                response_text = TextMessages.get_currency_info(
-                    country_code, currency_code, currency_name
-                )
-                await update.message.reply_text(response_text, parse_mode='Markdown')
-            except Exception as e:
-                logger.error(f"Currency command error: {e}")
-                logger.error(f"Response text that caused error: {response_text}")
-                # Пробуем отправить без Markdown
-                await update.message.reply_text(response_text, parse_mode=None)
+            response_text = TextMessages.get_currency_info(
+                country_code, currency_code, currency_name
+            )
+            await update.message.reply_text(response_text, parse_mode='Markdown')
 
         except CurrencyAPIError as e:
             logger.error(f"Currency API error: {e}")
@@ -245,11 +224,9 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
         try:
             # Получаем местную валюту
-            logger.info(f"Получение местной валюты для страны {country_code}")
             local_currency_code, local_currency_name = get_country_currency(country_code)
 
             if not local_currency_code:
-                logger.warning(f"Не удалось определить местную валюту для страны {country_code}")
                 await update.message.reply_text(
                     "❌ Не удалось определить местную валюту.",
                     parse_mode='Markdown'
@@ -261,7 +238,6 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
             target_currency_info = get_currency_info(target_currency)
 
             if not target_currency_info:
-                logger.warning(f"Неизвестная целевая валюта: {target_currency}")
                 await update.message.reply_text(
                     TextMessages.get_currency_unknown(target_currency),
                     parse_mode='Markdown'
@@ -273,29 +249,21 @@ async def currency_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
             converted_amount = convert_currency(amount, local_currency_code, target_currency)
 
             if converted_amount is None:
-                logger.error(f"Конвертация не удалась: {local_currency_code} -> {target_currency}")
                 await update.message.reply_text(
                     TextMessages.get_currency_error(),
                     parse_mode='Markdown'
                 )
                 return
 
-            response_text = ""
-            try:
-                response_text = TextMessages.get_currency_conversion(
-                    amount,
-                    local_currency_code,
-                    target_currency,
-                    converted_amount,
-                    local_currency_info,
-                    target_currency_info
-                )
-                await update.message.reply_text(response_text, parse_mode='Markdown')
-            except Exception as e:
-                logger.error(f"Currency conversion error: {e}")
-                logger.error(f"Response text that caused error: {response_text}")
-                # Пробуем отправить без Markdown
-                await update.message.reply_text(response_text, parse_mode=None)
+            response_text = TextMessages.get_currency_conversion(
+                amount,
+                local_currency_code,
+                target_currency,
+                converted_amount,
+                local_currency_info,
+                target_currency_info
+            )
+            await update.message.reply_text(response_text, parse_mode='Markdown')
 
         except CurrencyAPIError as e:
             logger.error(f"Currency API error: {e}")
@@ -316,7 +284,7 @@ async def currency_help_command(update: Update, context: ContextTypes.DEFAULT_TY
 
     Args:
         update (Update): Объект обновления от Telegram
-        context (ContextTypes.DEFAULT_TYPE): Контекст выполнения команды
+        context (ContextTypes.DEFAULT_TYPE): Контекст выполнения команда
 
     Raises:
         telegram.error.TelegramError: При ошибках отправки сообщения
